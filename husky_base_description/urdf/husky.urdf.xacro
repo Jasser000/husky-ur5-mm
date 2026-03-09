@@ -1,0 +1,350 @@
+<?xml version="1.0"?>
+
+<robot name="husky" xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <!-- IMU -->
+  <xacro:arg name="imu_xyz"    default="$(optenv HUSKY_IMU_XYZ 0.19 0 0.149)"/>
+  <xacro:arg name="imu_rpy"    default="$(optenv HUSKY_IMU_RPY 0 -1.5708 3.1416)"/>
+  <xacro:arg name="imu_parent" default="$(optenv HUSKY_IMU_PARENT base_link)"/>
+
+  <!-- SICK LMS1XX primary / secondary -->
+  <xacro:arg name="laser_enabled"           default="$(optenv HUSKY_LMS1XX_ENABLED 0)"/>
+  <xacro:arg name="laser_topic"             default="$(optenv HUSKY_LMS1XX_TOPIC front/scan)"/>
+  <xacro:arg name="laser_prefix"            default="$(optenv HUSKY_LMS1XX_PREFIX front)"/>
+  <xacro:arg name="laser_parent"            default="$(optenv HUSKY_LMS1XX_PARENT top_plate_link)"/>
+  <xacro:arg name="laser_xyz"               default="$(optenv HUSKY_LMS1XX_XYZ 0.2206 0.0 0.00635)"/>
+  <xacro:arg name="laser_rpy"               default="$(optenv HUSKY_LMS1XX_RPY 0.0 0.0 0.0)"/>
+
+  <xacro:arg name="laser_secondary_enabled" default="$(optenv HUSKY_LMS1XX_SECONDARY_ENABLED 0)"/>
+  <xacro:arg name="laser_secondary_topic"   default="$(optenv HUSKY_LMS1XX_SECONDARY_TOPIC rear/scan)"/>
+  <xacro:arg name="laser_secondary_prefix"  default="$(optenv HUSKY_LMS1XX_SECONDARY_PREFIX rear)"/>
+  <xacro:arg name="laser_secondary_parent"  default="$(optenv HUSKY_LMS1XX_SECONDARY_PARENT top_plate_link)"/>
+  <xacro:arg name="laser_secondary_xyz"     default="$(optenv HUSKY_LMS1XX_SECONDARY_XYZ -0.2206 0.0 0.00635)"/>
+  <xacro:arg name="laser_secondary_rpy"     default="$(optenv HUSKY_LMS1XX_SECONDARY_RPY 0.0 0.0 3.14159)"/>
+
+  <!-- Hokuyo UST10 primary / secondary -->
+  <xacro:arg name="laser_ust10_front_enabled" default="$(optenv HUSKY_UST10_ENABLED 1)"/>
+  <xacro:arg name="laser_ust10_front_topic"   default="$(optenv HUSKY_UST10_TOPIC /scan)"/>
+  <xacro:arg name="laser_ust10_front_prefix"  default="$(optenv HUSKY_UST10_PREFIX front)"/>
+  <xacro:arg name="laser_ust10_front_parent"  default="$(optenv HUSKY_UST10_PARENT top_plate_link)"/>
+  <xacro:arg name="laser_ust10_front_xyz"     default="$(optenv HUSKY_UST10_XYZ 0.3206 0.0 0.00635)"/>
+  <xacro:arg name="laser_ust10_front_rpy"     default="$(optenv HUSKY_UST10_RPY 0 0 0)"/>
+
+  <xacro:arg name="laser_ust10_rear_enabled"  default="$(optenv HUSKY_UST10_SECONDARY_ENABLED 0)"/>
+  <xacro:arg name="laser_ust10_rear_topic"    default="$(optenv HUSKY_UST10_SECONDARY_TOPIC rear/scan)"/>
+  <xacro:arg name="laser_ust10_rear_prefix"   default="$(optenv HUSKY_UST10_SECONDARY_PREFIX rear)"/>
+  <xacro:arg name="laser_ust10_rear_parent"   default="$(optenv HUSKY_UST10_SECONDARY_PARENT top_plate_link)"/>
+  <xacro:arg name="laser_ust10_rear_xyz"      default="$(optenv HUSKY_UST10_SECONDARY_XYZ -0.2206 0.0 0.00635)"/>
+  <xacro:arg name="laser_ust10_rear_rpy"      default="$(optenv HUSKY_UST10_SECONDARY_RPY 0 0 3.14159)"/>
+
+  <!-- Velodyne VLP-16 primary / secondary -->
+  <xacro:arg name="laser_3d_enabled"           default="$(optenv HUSKY_LASER_3D_ENABLED 0)"/>
+  <xacro:arg name="laser_3d_topic"             default="$(optenv HUSKY_LASER_3D_TOPIC points)"/>
+  <xacro:arg name="laser_3d_tower"             default="$(optenv HUSKY_LASER_3D_TOWER 1)"/>
+  <xacro:arg name="laser_3d_prefix"            default="$(optenv HUSKY_LASER_3D_PREFIX )"/>
+  <xacro:arg name="laser_3d_parent"            default="$(optenv HUSKY_LASER_3D_PARENT top_plate_link)"/>
+  <xacro:arg name="laser_3d_xyz"               default="$(optenv HUSKY_LASER_3D_XYZ 0 0 0)"/>
+  <xacro:arg name="laser_3d_rpy"               default="$(optenv HUSKY_LASER_3D_RPY 0 0 0)"/>
+
+  <xacro:arg name="laser_3d_secondary_enabled" default="$(optenv HUSKY_LASER_3D_SECONDARY_ENABLED 0)"/>
+  <xacro:arg name="laser_3d_secondary_topic"   default="$(optenv HUSKY_LASER_3D_SECONDARY_TOPIC secondary_points)"/>
+  <xacro:arg name="laser_3d_secondary_tower"   default="$(optenv HUSKY_LASER_3D_SECONDARY_TOWER 1)"/>
+  <xacro:arg name="laser_3d_secondary_prefix"  default="$(optenv HUSKY_LASER_3D_SECONDARY_PREFIX secondary_)"/>
+  <xacro:arg name="laser_3d_secondary_parent"  default="$(optenv HUSKY_LASER_3D_SECONDARY_PARENT top_plate_link)"/>
+  <xacro:arg name="laser_3d_secondary_xyz"     default="$(optenv HUSKY_LASER_3D_SECONDARY_XYZ 0 0 0)"/>
+  <xacro:arg name="laser_3d_secondary_rpy"     default="$(optenv HUSKY_LASER_3D_SECONDARY_RPY 0 0 -3.14159)"/>
+
+  <!-- Intel RealSense primary / secondary -->
+  <xacro:arg name="realsense_enabled"           default="$(optenv HUSKY_REALSENSE_ENABLED 1)"/>
+  <xacro:arg name="realsense_topic"             default="$(optenv HUSKY_REALSENSE_TOPIC realsense)"/>
+  <xacro:arg name="realsense_prefix"            default="$(optenv HUSKY_REALSENSE_PREFIX camera)"/>
+  <xacro:arg name="realsense_parent"            default="$(optenv HUSKY_REALSENSE_PARENT sensor_arch_mount_link)"/>
+  <xacro:arg name="realsense_xyz"               default="$(optenv HUSKY_REALSENSE_XYZ 0 0 0)"/>
+  <xacro:arg name="realsense_rpy"               default="$(optenv HUSKY_REALSENSE_RPY 0 0 0)"/>
+
+  <xacro:arg name="realsense_secondary_enabled" default="$(optenv HUSKY_REALSENSE_SECONDARY_ENABLED 0)"/>
+  <xacro:arg name="realsense_secondary_topic"   default="$(optenv HUSKY_REALSENSE_SECONDARY_TOPIC realsense_secondary)"/>
+  <xacro:arg name="realsense_secondary_prefix"  default="$(optenv HUSKY_REALSENSE_SECONDARY_PREFIX camera_secondary)"/>
+  <xacro:arg name="realsense_secondary_parent"  default="$(optenv HUSKY_REALSENSE_SECONDARY_PARENT top_plate_link)"/>
+  <xacro:arg name="realsense_secondary_xyz"     default="$(optenv HUSKY_REALSENSE_SECONDARY_XYZ 0 0 0)"/>
+  <xacro:arg name="realsense_secondary_rpy"     default="$(optenv HUSKY_REALSENSE_SECONDARY_RPY 0 0 0)"/>
+
+
+  <!-- Bumper extension (properties, not args, because used in expressions) -->
+  <xacro:property name="husky_front_bumper_extend" value="$(optenv HUSKY_FRONT_BUMPER_EXTEND 1)"/>
+  <xacro:property name="husky_rear_bumper_extend"  value="$(optenv HUSKY_REAR_BUMPER_EXTEND 1)"/>
+
+  <!-- Sensor arch -->
+  <xacro:arg name="sensor_arch"        default="$(optenv HUSKY_SENSOR_ARCH 1)"/>
+  <xacro:arg name="sensor_arch_height" default="$(optenv HUSKY_SENSOR_ARCH_HEIGHT 510)"/>
+  <xacro:arg name="sensor_arch_xyz"    default="$(optenv HUSKY_SENSOR_ARCH_OFFSET -0.2206 0 0)"/>
+  <xacro:arg name="sensor_arch_rpy"    default="$(optenv HUSKY_SENSOR_ARCH_RPY 0 0 0)"/>
+
+  <!-- Extras -->
+  <xacro:arg name="robot_namespace" default="$(optenv ROBOT_NAMESPACE /)"/>
+
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       INCLUDES
+       ═══════════════════════════════════════════════════════════ -->
+  <xacro:include filename="$(find husky_base_description)/urdf/accessories/hokuyo_ust10.urdf.xacro"/>
+  <xacro:include filename="$(find husky_base_description)/urdf/accessories/intel_realsense.urdf.xacro"/>
+  <xacro:include filename="$(find husky_base_description)/urdf/accessories/sensor_arch.urdf.xacro"/>
+  <xacro:include filename="$(find husky_base_description)/urdf/accessories/sick_lms1xx_mount.urdf.xacro"/>
+  <xacro:include filename="$(find husky_base_description)/urdf/accessories/vlp16_mount.urdf.xacro"/>
+  <xacro:include filename="$(find husky_base_description)/urdf/decorations.urdf.xacro"/>
+  <xacro:include filename="$(find husky_base_description)/urdf/wheel.urdf.xacro"/>
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       CONSTANTS / PROPERTIES
+       ═══════════════════════════════════════════════════════════ -->
+
+  <xacro:property name="M_PI" value="3.14159"/>
+
+  <xacro:property name="base_x_size" value="0.98740000"/>
+  <xacro:property name="base_y_size" value="0.57090000"/>
+  <xacro:property name="base_z_size" value="0.24750000"/>
+
+  <xacro:property name="wheelbase"             value="0.5120"/>
+  <xacro:property name="track"                 value="0.5708"/>
+  <xacro:property name="wheel_vertical_offset" value="0.03282"/>
+
+  <xacro:property name="wheel_length" value="0.1143"/>
+  <xacro:property name="wheel_radius" value="0.1651"/>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       LINKS
+       ═══════════════════════════════════════════════════════════ -->
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="package://husky_base_description/meshes/base_link.dae"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="${(husky_front_bumper_extend - husky_rear_bumper_extend) / 2.0} 0 ${base_z_size/4}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${base_x_size + husky_front_bumper_extend + husky_rear_bumper_extend} ${base_y_size} ${base_z_size/2}"/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0 0 ${base_z_size*3/4-0.01}" rpy="0 0 0"/>
+      <geometry>
+        <box size="${base_x_size*4/5} ${base_y_size} ${base_z_size/2-0.02}"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <link name="base_footprint"/>
+  <joint name="base_footprint_joint" type="fixed">
+    <origin xyz="0 0 ${wheel_vertical_offset - wheel_radius}" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="base_footprint"/>
+  </joint>
+
+  <link name="inertial_link">
+    <inertial>
+      <mass value="46.034"/>
+      <origin xyz="-0.00065 -0.085 0.062"/>
+      <inertia ixx="0.6022" ixy="-0.02364" ixz="-0.1197"
+               iyy="1.7386"  iyz="-0.001544"
+               izz="2.0296"/>
+    </inertial>
+  </link>
+  <joint name="inertial_joint" type="fixed">
+    <origin xyz="0 0 0" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="inertial_link"/>
+  </joint>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       WHEELS
+       ═══════════════════════════════════════════════════════════ -->
+  <xacro:husky_wheel wheel_prefix="front_left">
+    <origin xyz="${wheelbase/2} ${track/2} ${wheel_vertical_offset}" rpy="0 0 0"/>
+  </xacro:husky_wheel>
+  <xacro:husky_wheel wheel_prefix="front_right">
+    <origin xyz="${wheelbase/2} ${-track/2} ${wheel_vertical_offset}" rpy="0 0 0"/>
+  </xacro:husky_wheel>
+  <xacro:husky_wheel wheel_prefix="rear_left">
+    <origin xyz="${-wheelbase/2} ${track/2} ${wheel_vertical_offset}" rpy="0 0 0"/>
+  </xacro:husky_wheel>
+  <xacro:husky_wheel wheel_prefix="rear_right">
+    <origin xyz="${-wheelbase/2} ${-track/2} ${wheel_vertical_offset}" rpy="0 0 0"/>
+  </xacro:husky_wheel>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       DECORATIONS (top plate, bumpers, user rail)
+       ═══════════════════════════════════════════════════════════ -->
+  <xacro:husky_decorate/>
+
+
+
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SENSOR ARCH
+       ═══════════════════════════════════════════════════════════ -->
+  <xacro:if value="$(arg sensor_arch)">
+    <xacro:sensor_arch prefix="" parent="top_plate_link" size="$(arg sensor_arch_height)">
+      <origin xyz="$(arg sensor_arch_xyz)" rpy="$(arg sensor_arch_rpy)"/>
+    </xacro:sensor_arch>
+  </xacro:if>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       IMU LINK
+       ═══════════════════════════════════════════════════════════ -->
+  <link name="imu_link"/>
+  <joint name="imu_joint" type="fixed">
+    <origin xyz="$(arg imu_xyz)" rpy="$(arg imu_rpy)"/>
+    <parent link="$(arg imu_parent)"/>
+    <child link="imu_link"/>
+  </joint>
+
+  <gazebo reference="imu_link">
+    <sensor name="imu_sensor" type="imu">
+      <always_on>true</always_on>
+      <update_rate>50</update_rate>
+      <topic>imu/data</topic>
+      <gz_frame_id>imu_link</gz_frame_id>
+      <imu>
+        <angular_velocity>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.005</stddev><bias_mean>0.0</bias_mean><bias_stddev>0.005</bias_stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.005</stddev><bias_mean>0.0</bias_mean><bias_stddev>0.005</bias_stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.005</stddev><bias_mean>0.0</bias_mean><bias_stddev>0.005</bias_stddev></noise></z>
+        </angular_velocity>
+        <linear_acceleration>
+          <x><noise type="gaussian"><mean>0.0</mean><stddev>0.005</stddev><bias_mean>0.0</bias_mean><bias_stddev>0.005</bias_stddev></noise></x>
+          <y><noise type="gaussian"><mean>0.0</mean><stddev>0.005</stddev><bias_mean>0.0</bias_mean><bias_stddev>0.005</bias_stddev></noise></y>
+          <z><noise type="gaussian"><mean>0.0</mean><stddev>0.005</stddev><bias_mean>0.0</bias_mean><bias_stddev>0.005</bias_stddev></noise></z>
+        </linear_acceleration>
+      </imu>
+    </sensor>
+  </gazebo>
+
+  <!-- ═══════════════════════════════════════════════════════════
+       GPS / NavSat – Gazebo Harmonic native sensor.
+       Replaces libhector_gazebo_ros_gps.so.
+       Bridge: /navsat/fix → sensor_msgs/msg/NavSatFix
+       ═══════════════════════════════════════════════════════════ -->
+  <gazebo reference="base_link">
+    <sensor name="navsat_sensor" type="navsat">
+      <always_on>true</always_on>
+      <update_rate>40</update_rate>
+      <topic>navsat/fix</topic>
+      <gz_frame_id>base_link</gz_frame_id>
+      <navsat>
+        <position_sensing>
+          <horizontal><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></horizontal>
+          <vertical><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></vertical>
+        </position_sensing>
+        <velocity_sensing>
+          <horizontal><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></horizontal>
+          <vertical><noise type="gaussian"><mean>0.0</mean><stddev>0.0001</stddev></noise></vertical>
+        </velocity_sensing>
+      </navsat>
+    </sensor>
+  </gazebo>
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       SICK LMS1XX
+       ═══════════════════════════════════════════════════════════ -->
+  <xacro:if value="$(arg laser_enabled)">
+    <xacro:sick_lms1xx_mount prefix="$(arg laser_prefix)"/>
+    <xacro:sick_lms1xx frame="$(arg laser_prefix)_laser"
+                       topic="$(arg laser_topic)"
+                       robot_namespace="$(arg robot_namespace)"/>
+    <joint name="$(arg laser_prefix)_laser_mount_joint" type="fixed">
+      <origin xyz="$(arg laser_xyz)" rpy="$(arg laser_rpy)"/>
+      <parent link="$(arg laser_parent)"/>
+      <child link="$(arg laser_prefix)_laser_mount"/>
+    </joint>
+  </xacro:if>
+
+  <xacro:if value="$(arg laser_secondary_enabled)">
+    <xacro:sick_lms1xx_mount prefix="$(arg laser_secondary_prefix)"/>
+    <xacro:sick_lms1xx frame="$(arg laser_secondary_prefix)_laser"
+                       topic="$(arg laser_secondary_topic)"
+                       robot_namespace="$(arg robot_namespace)"/>
+    <joint name="$(arg laser_secondary_prefix)_laser_mount_joint" type="fixed">
+      <origin xyz="$(arg laser_secondary_xyz)" rpy="$(arg laser_secondary_rpy)"/>
+      <parent link="$(arg laser_secondary_parent)"/>
+      <child link="$(arg laser_secondary_prefix)_laser_mount"/>
+    </joint>
+  </xacro:if>
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       HOKUYO UST10
+       ═══════════════════════════════════════════════════════════ -->
+  <xacro:if value="$(arg laser_ust10_front_enabled)">
+    <xacro:hokuyo_ust10_mount topic="$(arg laser_ust10_front_topic)"
+                              prefix="$(arg laser_ust10_front_prefix)"
+                              parent_link="$(arg laser_ust10_front_parent)">
+      <origin xyz="$(arg laser_ust10_front_xyz)" rpy="$(arg laser_ust10_front_rpy)"/>
+    </xacro:hokuyo_ust10_mount>
+  </xacro:if>
+
+  <xacro:if value="$(arg laser_ust10_rear_enabled)">
+    <xacro:hokuyo_ust10_mount topic="$(arg laser_ust10_rear_topic)"
+                              prefix="$(arg laser_ust10_rear_prefix)"
+                              parent_link="$(arg laser_ust10_rear_parent)">
+      <origin xyz="$(arg laser_ust10_rear_xyz)" rpy="$(arg laser_ust10_rear_rpy)"/>
+    </xacro:hokuyo_ust10_mount>
+  </xacro:if>
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       INTEL REALSENSE
+       ═══════════════════════════════════════════════════════════ -->
+  <xacro:if value="$(arg realsense_enabled)">
+    <link name="$(arg realsense_prefix)_realsense_mountpoint"/>
+    <joint name="$(arg realsense_prefix)_realsense_mountpoint_joint" type="fixed">
+      <origin xyz="$(arg realsense_xyz)" rpy="$(arg realsense_rpy)"/>
+      <parent link="$(arg realsense_parent)"/>
+      <child link="$(arg realsense_prefix)_realsense_mountpoint"/>
+    </joint>
+    <xacro:intel_realsense_mount prefix="$(arg realsense_prefix)"
+                                 topic="$(arg realsense_topic)"
+                                 parent_link="$(arg realsense_prefix)_realsense_mountpoint"/>
+  </xacro:if>
+
+  <xacro:if value="$(arg realsense_secondary_enabled)">
+    <link name="$(arg realsense_secondary_prefix)_realsense_mountpoint"/>
+    <joint name="$(arg realsense_secondary_prefix)_realsense_mountpoint_joint" type="fixed">
+      <origin xyz="$(arg realsense_secondary_xyz)" rpy="$(arg realsense_secondary_rpy)"/>
+      <parent link="$(arg realsense_secondary_parent)"/>
+      <child link="$(arg realsense_secondary_prefix)_realsense_mountpoint"/>
+    </joint>
+    <xacro:intel_realsense_mount prefix="$(arg realsense_secondary_prefix)"
+                                 topic="$(arg realsense_secondary_topic)"
+                                 parent_link="$(arg realsense_secondary_prefix)_realsense_mountpoint"/>
+  </xacro:if>
+
+
+  <!-- ═══════════════════════════════════════════════════════════
+       VELODYNE VLP-16
+       ═══════════════════════════════════════════════════════════ -->
+  <xacro:if value="$(arg laser_3d_enabled)">
+    <xacro:if value="$(arg laser_3d_tower)">
+      <xacro:vlp16_mount prefix="$(arg laser_3d_prefix)"
+                         parent_link="$(arg laser_3d_parent)"
+                         topic="$(arg laser_3d_topic)">
+        <origin xyz="$(arg laser_3d_xyz)" rpy="$(arg laser_3d_rpy)"/>
+      </xacro:vlp16_mount>
+    </xacro:if>
+    <xacro:unless value="$(arg laser_3d_tower)">
+      <xacro:VLP-16 parent="$(arg laser_3d_parent)"
+                    topic="$(arg laser_3d_topic)"
+                    name="$(arg laser_3d_prefix)velodyne">
+        <origin xyz="$(arg laser_3d_xyz)" rpy="$(arg laser_3d_rpy)"/>
+      </xacro:VLP-16>
+    </xacro:unless>
+  </xacro:if>
+
+
+</robot>

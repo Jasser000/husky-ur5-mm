@@ -1,0 +1,107 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro">
+
+  <xacro:macro name="intel_realsense_mount" params="prefix topic parent_link">
+
+    <!-- ─── Inner sensor macro ─── -->
+    <xacro:macro name="intel_realsense"
+                 params="frame:=realsense
+                         topic:=realsense
+                         h_fov:=1.5184351666666667
+                         v_fov:=1.0122901111111111
+                         min_range:=0.105  max_range:=8.0
+                         width:=640        height:=480
+                         update_rate:=30">
+
+      <!-- Sensor origin link (used as gz_frame_id) -->
+      <link name="${frame}"/>
+
+      <!--
+        Orientation-fix link: gz-sim publishes depth along Z, ROS expects X.
+        This 90-degree rotation aligns the gz optical frame with the ROS
+        camera_optical_frame convention.
+      -->
+      <link name="${frame}_gazebo"/>
+      <joint name="${frame}_gazebo_joint" type="fixed">
+        <parent link="${frame}"/>
+        <child link="${frame}_gazebo"/>
+        <origin xyz="0.0 0 0"
+                rpy="-1.5707963267948966 0 -1.5707963267948966"/>
+      </joint>
+
+      <!--
+        Gazebo Harmonic rgbd_camera sensor.
+        Publishes colour + depth images and a point cloud on gz topics.
+      -->
+      <gazebo reference="${frame}">
+        <sensor name="${prefix}_realsense_depth" type="rgbd_camera">
+          <always_on>true</always_on>
+          <update_rate>${update_rate}</update_rate>
+          <!-- gz topic prefix; individual streams appended automatically -->
+          <topic>${topic}</topic>
+          <gz_frame_id>${frame}_gazebo</gz_frame_id>
+          <camera>
+            <horizontal_fov>${h_fov}</horizontal_fov>
+            <vertical_fov>${v_fov}</vertical_fov>
+            <lens>
+              <intrinsics>
+                <!-- intrinsics left at defaults; override if calibrated -->
+                <fx>0</fx><fy>0</fy><cx>0</cx><cy>0</cy><s>0</s>
+              </intrinsics>
+            </lens>
+            <image>
+              <width>${width}</width>
+              <height>${height}</height>
+              <format>RGB_INT8</format>
+            </image>
+            <clip>
+              <near>0.01</near>
+              <far>50.0</far>
+            </clip>
+            <depth_camera>
+              <clip>
+                <near>${min_range}</near>
+                <far>${max_range}</far>
+              </clip>
+              <output>points</output>
+            </depth_camera>
+            <noise>
+              <type>gaussian</type>
+              <mean>0.0</mean>
+              <stddev>0.007</stddev>
+            </noise>
+          </camera>
+        </sensor>
+      </gazebo>
+
+    </xacro:macro>
+
+    <!-- ─── Physical mount links & joints ─── -->
+    <link name="${prefix}_realsense_lens">
+      <visual>
+        <origin xyz="0.0115 0 0.0100" rpy="1.570796 0 1.570796"/>
+        <geometry>
+          <mesh filename="package://realsense2_description/meshes/d415.stl"/>
+        </geometry>
+        <material name="white"/>
+      </visual>
+    </link>
+
+    <joint type="fixed" name="${prefix}_realsense_lens_joint">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="${parent_link}"/>
+      <child link="${prefix}_realsense_lens"/>
+    </joint>
+
+    <joint type="fixed" name="${prefix}_realsense_joint">
+      <origin xyz="0.025 0 0" rpy="0 0 0"/>
+      <parent link="${prefix}_realsense_lens"/>
+      <child link="${prefix}_realsense"/>
+    </joint>
+
+    <!-- Instantiate sensor -->
+    <xacro:intel_realsense frame="${prefix}_realsense" topic="${topic}"/>
+
+  </xacro:macro>
+
+</robot>

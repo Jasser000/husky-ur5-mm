@@ -1,0 +1,75 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://ros.org/wiki/xacro" name="husky_wheel">
+
+  <xacro:macro name="husky_wheel" params="wheel_prefix *joint_pose">
+
+    <!-- ── Link ── -->
+    <link name="${wheel_prefix}_wheel_link">
+      <inertial>
+        <mass value="2.637"/>
+        <origin xyz="0 0 0"/>
+        <inertia ixx="0.02467" ixy="0" ixz="0"
+                 iyy="0.04411" iyz="0"
+                 izz="0.02467"/>
+      </inertial>
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry>
+          <mesh filename="package://husky_base_description/meshes/wheel.dae"/>
+        </geometry>
+      </visual>
+      <collision>
+        <origin xyz="0 0 0" rpy="${M_PI/2} 0 0"/>
+        <geometry>
+          <cylinder length="${wheel_length}" radius="${wheel_radius}"/>
+        </geometry>
+      </collision>
+    </link>
+
+    <!--
+      Gazebo Harmonic wheel surface properties.
+      Uses the full <surface> element; the old mu1/mu2/kp/kd shorthand
+      no longer works in gz-sim 8+.
+    -->
+    <gazebo reference="${wheel_prefix}_wheel_link">
+      <collision>
+        <surface>
+          <friction>
+            <ode>
+              <mu>1.0</mu>
+              <mu2>1.0</mu2>
+              <fdir1>1 0 0</fdir1>
+              <slip1>0.0</slip1>
+              <slip2>0.0</slip2>
+            </ode>
+          </friction>
+          <contact>
+            <ode>
+              <kp>10000000.0</kp>
+              <kd>1.0</kd>
+              <max_vel>0.1</max_vel>
+              <min_depth>0.001</min_depth>
+            </ode>
+          </contact>
+        </surface>
+      </collision>
+    </gazebo>
+
+    <!-- ── Joint ── -->
+    <joint name="${wheel_prefix}_wheel" type="continuous">
+      <parent link="base_link"/>
+      <child link="${wheel_prefix}_wheel_link"/>
+      <xacro:insert_block name="joint_pose"/>
+      <axis xyz="0 1 0"/>
+    </joint>
+
+    <!--
+      NOTE: <transmission> tag intentionally omitted.
+      Velocity command/state interfaces for this joint are declared in
+      ros2_control.urdf.xacro and wired to Gazebo via
+      gz_ros2_control::GazeboSimSystem.
+    -->
+
+  </xacro:macro>
+
+</robot>
